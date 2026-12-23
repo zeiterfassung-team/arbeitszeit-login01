@@ -4,128 +4,40 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Arbeitszeiterfassung & Digitale Unterschrift</title>
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
     <script>
         tailwind.config = {
             theme: {
                 extend: {
-                    fontFamily: {
-                        inter: ['Inter', 'sans-serif'],
-                    },
+                    fontFamily: { inter: ['Inter', 'sans-serif'] },
                     colors: {
                         brand: {
-                            50: '#eef2ff',
-                            100: '#e0e7ff',
-                            500: '#6366f1',
-                            600: '#4f46e5',
-                            700: '#4338ca',
-                            800: '#3730a3',
-                            900: '#1e1b4b',
+                            50: '#eef2ff', 100: '#e0e7ff', 500: '#6366f1',
+                            600: '#4f46e5', 700: '#4338ca', 800: '#3730a3', 900: '#1e1b4b',
                         }
                     }
                 }
             }
         }
     </script>
-
     <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f8fafc;
-        }
-
-        #signature-pad {
-            touch-action: none;
-            cursor: crosshair;
-        }
-
-        ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #f1f5f9;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
-
-        @keyframes slideIn {
-            from {
-                transform: translateY(20px);
-                opacity: 0;
-            }
-            to {
-                transform: translateY(0);
-                opacity: 1;
-            }
-        }
-        .toast-enter {
-            animation: slideIn 0.25s ease-out forwards;
-        }
-
-        @media print {
-            body {
-                background-color: #ffffff !important;
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
-            }
-            .no-print {
-                display: none !important;
-            }
-            .print-only {
-                display: block !important;
-            }
-            .print-container {
-                max-width: 100% !important;
-                padding: 0 !important;
-                margin: 0 !important;
-            }
-            .print-card {
-                box-shadow: none !important;
-                border: 1px solid #cbd5e1 !important;
-            }
-            table {
-                width: 100% !important;
-                border-collapse: collapse !important;
-            }
-            th, td {
-                border: 1px solid #cbd5e1 !important;
-                padding: 8px 10px !important;
-                font-size: 12px !important;
-                color: #0f172a !important;
-            }
-            th {
-                background-color: #f1f5f9 !important;
-            }
-            .sig-img {
-                max-height: 44px !important;
-                max-width: 130px !important;
-            }
-        }
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        #signature-pad { touch-action: none; cursor: crosshair; }
+        .toast-enter { animation: slideIn 0.25s ease-out forwards; }
+        @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @media print { .no-print { display: none !important; } .print-only { display: block !important; } }
     </style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
 
-    <!-- Header -->
     <header class="bg-brand-900 text-white shadow-md no-print">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row justify-between items-center gap-4">
             <div class="flex items-center gap-3">
-                <div class="bg-white/10 p-3 rounded-xl">
-                    <i class="fa-solid fa-clock text-2xl text-indigo-200"></i>
-                </div>
+                <div class="bg-white/10 p-3 rounded-xl"><i class="fa-solid fa-clock text-2xl text-indigo-200"></i></div>
                 <div>
                     <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Arbeitszeiterfassung</h1>
                     <p class="text-indigo-200 text-xs sm:text-sm">Datum, Uhrzeit, Familie & digitale Unterschrift</p>
@@ -133,30 +45,25 @@
             </div>
             <div class="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto justify-center">
                 <span id="auth-user-badge" class="hidden text-xs bg-white/10 text-indigo-100 px-3 py-2 rounded-xl font-medium"></span>
-                <button onclick="exportToCSV()" class="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition shadow-sm cursor-pointer">
-                    <i class="fa-solid fa-file-csv"></i>
-                    <span>CSV Export</span>
+                <button type="button" id="csv-btn" class="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer">
+                    <i class="fa-solid fa-file-csv"></i><span>CSV Export</span>
                 </button>
-                <button onclick="window.print()" class="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-white/15 hover:bg-white/25 text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition shadow-sm cursor-pointer">
-                    <i class="fa-solid fa-print"></i>
-                    <span>Drucken</span>
+                <button type="button" id="print-btn" class="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-white/15 hover:bg-white/25 text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer">
+                    <i class="fa-solid fa-print"></i><span>Drucken</span>
                 </button>
-                <button id="logout-btn" onclick="handleLogout()" class="hidden flex-1 sm:flex-none flex items-center justify-center gap-2 bg-rose-600/90 hover:bg-rose-700 text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition shadow-sm cursor-pointer">
-                    <i class="fa-solid fa-right-from-bracket"></i>
-                    <span>Logout</span>
+                <button type="button" id="logout-btn" class="hidden flex-1 sm:flex-none flex items-center justify-center gap-2 bg-rose-600/90 hover:bg-rose-700 text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer">
+                    <i class="fa-solid fa-right-from-bracket"></i><span>Logout</span>
                 </button>
             </div>
         </div>
     </header>
 
-    <!-- Print Header -->
     <div class="hidden print-only text-center mb-6 pt-2 pb-3 border-b-2 border-slate-800">
         <h1 class="text-2xl font-bold text-slate-900">Arbeitszeiterfassung – Übersicht</h1>
         <p class="text-sm text-slate-600 mt-1" id="print-date-label"></p>
         <p class="text-xs text-slate-500 mt-0.5" id="print-user-label"></p>
     </div>
 
-    <!-- Auth Section (Login / Register) -->
     <section id="auth-section" class="flex-grow flex items-center justify-center px-4 py-10">
         <div class="bg-white rounded-2xl shadow-md border border-slate-200/80 max-w-md w-full p-6 sm:p-8">
             <div class="text-center mb-6">
@@ -168,19 +75,19 @@
             </div>
 
             <div id="firebase-warning" class="hidden mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs leading-relaxed">
-                <strong>Hinweis:</strong> Firebase ist noch nicht konfiguriert. Trage deinen <code>firebaseConfig</code> in <code>index.html</code> ein, um Cloud-Login zu aktivieren.
+                <strong>Hinweis:</strong> Firebase ist noch nicht konfiguriert.
             </div>
 
             <form id="auth-form" class="space-y-4">
                 <div>
                     <label for="auth-email" class="block text-sm font-semibold text-slate-700 mb-1">E-Mail-Adresse</label>
                     <input type="email" id="auth-email" required placeholder="name@beispiel.de"
-                        class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none bg-slate-50/50 focus:bg-white">
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none bg-slate-50/50 focus:bg-white">
                 </div>
                 <div>
                     <label for="auth-password" class="block text-sm font-semibold text-slate-700 mb-1">Passwort</label>
                     <input type="password" id="auth-password" required minlength="6" placeholder="Mindestens 6 Zeichen"
-                        class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none bg-slate-50/50 focus:bg-white">
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none bg-slate-50/50 focus:bg-white">
                 </div>
                 <button type="submit" id="auth-submit-btn"
                     class="w-full bg-brand-700 hover:bg-brand-800 text-white py-3 rounded-xl font-bold text-sm shadow-sm transition cursor-pointer">
@@ -189,171 +96,92 @@
             </form>
 
             <div class="mt-5 text-center">
-                <button type="button" id="toggle-auth-mode" onclick="toggleAuthMode()"
-                    class="text-sm font-semibold text-brand-700 hover:text-brand-900 cursor-pointer">
+                <button type="button" id="toggle-auth-mode"
+                    class="text-sm font-semibold text-brand-700 hover:text-brand-900 cursor-pointer underline">
                     Noch kein Konto? Jetzt registrieren
                 </button>
             </div>
         </div>
     </section>
 
-    <!-- Main App Content (Hidden until logged in) -->
     <main id="app-section" class="hidden flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 print-container">
-
-        <!-- Summary Cards -->
         <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-8">
-            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex items-center gap-4 print-card">
-                <div class="w-12 h-12 rounded-xl bg-indigo-50 text-brand-600 flex items-center justify-center text-xl shrink-0">
-                    <i class="fa-solid fa-list-check"></i>
-                </div>
-                <div>
-                    <p class="text-sm text-slate-500 font-medium">Einträge gesamt</p>
-                    <p class="text-2xl font-bold text-slate-900" id="stat-total-records">0</p>
-                </div>
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-indigo-50 text-brand-600 flex items-center justify-center text-xl"><i class="fa-solid fa-list-check"></i></div>
+                <div><p class="text-sm text-slate-500 font-medium">Einträge gesamt</p><p class="text-2xl font-bold text-slate-900" id="stat-total-records">0</p></div>
             </div>
-
-            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex items-center gap-4 print-card">
-                <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl shrink-0">
-                    <i class="fa-solid fa-hourglass-half"></i>
-                </div>
-                <div>
-                    <p class="text-sm text-slate-500 font-medium">Stunden gesamt</p>
-                    <p class="text-2xl font-bold text-slate-900"><span id="stat-total-hours">0,00</span> <span class="text-sm font-normal text-slate-500">Std.</span></p>
-                </div>
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl"><i class="fa-solid fa-hourglass-half"></i></div>
+                <div><p class="text-sm text-slate-500 font-medium">Stunden gesamt</p><p class="text-2xl font-bold text-slate-900"><span id="stat-total-hours">0,00</span> <span class="text-sm font-normal text-slate-500">Std.</span></p></div>
             </div>
-
             <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex items-center gap-4 sm:col-span-2 lg:col-span-1 no-print">
-                <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl shrink-0">
-                    <i class="fa-solid fa-calendar-day"></i>
-                </div>
-                <div>
-                    <p class="text-sm text-slate-500 font-medium">Heutiges Datum</p>
-                    <p class="text-base sm:text-lg font-bold text-slate-900" id="today-display"></p>
-                </div>
+                <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl"><i class="fa-solid fa-calendar-day"></i></div>
+                <div><p class="text-sm text-slate-500 font-medium">Heutiges Datum</p><p class="text-base sm:text-lg font-bold text-slate-900" id="today-display"></p></div>
             </div>
         </section>
 
-        <!-- Form Section -->
         <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden mb-8 no-print">
-            <div class="bg-slate-50 px-6 py-4 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
-                <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
-                    <i class="fa-solid fa-pen-to-square text-brand-600"></i>
-                    Neuen Eintrag erfassen
-                </h2>
-                <span class="text-xs font-semibold bg-indigo-100 text-brand-800 px-3 py-1 rounded-full">
-                    Cloud-Sync aktiv
-                </span>
+            <div class="bg-slate-50 px-6 py-4 border-b border-slate-200/80 flex items-center justify-between">
+                <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2"><i class="fa-solid fa-pen-to-square text-brand-600"></i>Neuen Eintrag erfassen</h2>
+                <span class="text-xs font-semibold bg-indigo-100 text-brand-800 px-3 py-1 rounded-full">Cloud-Sync aktiv</span>
             </div>
-
             <form id="work-log-form" class="p-6 space-y-6" novalidate>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
                     <div>
-                        <label for="work-date" class="block text-sm font-semibold text-slate-700 mb-1.5">
-                            Datum <span class="text-rose-500">*</span>
-                        </label>
-                        <input type="date" id="work-date" required
-                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition bg-slate-50/50 focus:bg-white">
+                        <label for="work-date" class="block text-sm font-semibold text-slate-700 mb-1.5">Datum *</label>
+                        <input type="date" id="work-date" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white">
                     </div>
-
                     <div>
-                        <label for="start-time" class="block text-sm font-semibold text-slate-700 mb-1.5">
-                            Uhrzeit – Von <span class="text-rose-500">*</span>
-                        </label>
-                        <input type="time" id="start-time" value="08:00" required
-                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition bg-slate-50/50 focus:bg-white">
+                        <label for="start-time" class="block text-sm font-semibold text-slate-700 mb-1.5">Uhrzeit – Von *</label>
+                        <input type="time" id="start-time" value="08:00" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white">
                     </div>
-
                     <div>
-                        <label for="end-time" class="block text-sm font-semibold text-slate-700 mb-1.5">
-                            Uhrzeit – Bis <span class="text-rose-500">*</span>
-                        </label>
-                        <input type="time" id="end-time" value="12:30" required
-                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition bg-slate-50/50 focus:bg-white">
+                        <label for="end-time" class="block text-sm font-semibold text-slate-700 mb-1.5">Uhrzeit – Bis *</label>
+                        <input type="time" id="end-time" value="12:30" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white">
                     </div>
-
                     <div>
-                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">
-                            Berechnete Dauer
-                        </label>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">Berechnete Dauer</label>
                         <div class="w-full px-4 py-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-brand-900 font-bold flex items-center justify-between">
-                            <span id="live-hours-display" class="text-base">4,50 Std.</span>
-                            <i class="fa-solid fa-calculator text-indigo-400"></i>
+                            <span id="live-hours-display">4,50 Std.</span><i class="fa-solid fa-calculator text-indigo-400"></i>
                         </div>
                         <p id="time-warning" class="text-xs text-rose-600 mt-1 hidden font-medium">Endzeit muss nach der Startzeit liegen.</p>
                     </div>
-
                     <div class="md:col-span-2 lg:col-span-4">
-                        <label for="family-name" class="block text-sm font-semibold text-slate-700 mb-1.5">
-                            Familie <span class="text-rose-500">*</span>
-                        </label>
-                        <div class="relative">
-                            <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-                                <i class="fa-solid fa-house-user"></i>
-                            </span>
-                            <input type="text" id="family-name" required placeholder="Name der Familie / Einsatzstelle (z. B. Familie Müller)"
-                                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition bg-slate-50/50 focus:bg-white">
-                        </div>
+                        <label for="family-name" class="block text-sm font-semibold text-slate-700 mb-1.5">Familie *</label>
+                        <input type="text" id="family-name" required placeholder="Name der Familie (z. B. Familie Müller)" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white">
                     </div>
                 </div>
-
                 <div>
-                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                        <label class="block text-sm font-semibold text-slate-700">
-                            Unterschrift <span class="text-rose-500">*</span>
-                            <span class="text-xs font-normal text-slate-500 ml-1">(mit Maus oder Finger im Feld unterschreiben)</span>
-                        </label>
-                        <button type="button" onclick="clearSignature()" class="text-xs font-semibold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer">
-                            <i class="fa-solid fa-eraser"></i>
-                            Löschen
-                        </button>
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="block text-sm font-semibold text-slate-700">Unterschrift *</label>
+                        <button type="button" id="clear-sig-btn" class="text-xs font-semibold text-rose-600 bg-rose-50 px-3 py-1.5 rounded-lg cursor-pointer">Löschen</button>
                     </div>
-                    <div class="relative border-2 border-dashed border-slate-300 rounded-xl bg-white overflow-hidden hover:border-brand-400 transition">
+                    <div class="relative border-2 border-dashed border-slate-300 rounded-xl bg-white overflow-hidden">
                         <canvas id="signature-pad" class="w-full h-44 block"></canvas>
-                        <div id="sig-placeholder" class="pointer-events-none absolute inset-0 flex items-center justify-center text-slate-300 text-sm select-none">
-                            <span>Hier unterschreiben …</span>
-                        </div>
+                        <div id="sig-placeholder" class="pointer-events-none absolute inset-0 flex items-center justify-center text-slate-300 text-sm select-none">Hier unterschreiben …</div>
                     </div>
                 </div>
-
-                <div class="pt-1 flex justify-end">
-                    <button type="submit" id="save-record-btn" class="w-full sm:w-auto flex items-center justify-center gap-2 bg-brand-700 hover:bg-brand-800 text-white px-8 py-3 rounded-xl font-bold text-base shadow-md hover:shadow-lg transition cursor-pointer">
-                        <i class="fa-solid fa-floppy-disk"></i>
-                        Eintrag speichern
-                    </button>
+                <div class="flex justify-end">
+                    <button type="submit" id="save-record-btn" class="w-full sm:w-auto bg-brand-700 hover:bg-brand-800 text-white px-8 py-3 rounded-xl font-bold cursor-pointer">Eintrag speichern</button>
                 </div>
             </form>
         </section>
 
-        <!-- Table Section -->
-        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden print-card">
-            <div class="bg-slate-50 px-6 py-4 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
-                <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
-                    <i class="fa-solid fa-table-list text-brand-600"></i>
-                    Gespeicherte Einträge
-                </h2>
-                <button id="clear-all-btn" onclick="openClearAllModal()" class="no-print hidden text-xs font-semibold text-slate-500 hover:text-rose-600 px-3 py-1.5 rounded-lg hover:bg-rose-50 transition cursor-pointer">
-                    <i class="fa-solid fa-trash-can mr-1"></i>
-                    Alle löschen
-                </button>
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+            <div class="bg-slate-50 px-6 py-4 border-b border-slate-200/80 flex items-center justify-between">
+                <h2 class="text-lg font-bold text-slate-800">Gespeicherte Einträge</h2>
+                <button type="button" id="clear-all-btn" class="no-print hidden text-xs font-semibold text-rose-600 px-3 py-1.5 rounded-lg cursor-pointer">Alle löschen</button>
             </div>
-
-            <div id="empty-state" class="py-16 px-4 text-center">
-                <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
-                    <i class="fa-regular fa-folder-open"></i>
-                </div>
-                <h3 class="text-slate-700 font-bold text-lg mb-1">Noch keine Einträge vorhanden</h3>
-                <p class="text-slate-500 text-sm">Füllen Sie das Formular aus und unterschreiben Sie, um den ersten Eintrag zu speichern.</p>
-            </div>
-
+            <div id="empty-state" class="py-16 px-4 text-center text-slate-500 text-sm">Noch keine Einträge vorhanden</div>
             <div id="table-wrapper" class="overflow-x-auto hidden">
                 <table class="w-full text-left border-collapse">
                     <thead>
                         <tr class="bg-slate-100/80 text-slate-600 text-xs sm:text-sm font-bold border-b border-slate-200">
-                            <th class="py-3.5 px-4 whitespace-nowrap">Datum</th>
-                            <th class="py-3.5 px-4 whitespace-nowrap">Uhrzeit</th>
-                            <th class="py-3.5 px-4 min-w-[160px]">Familie</th>
-                            <th class="py-3.5 px-4 text-center whitespace-nowrap">Unterschrift</th>
-                            <th class="py-3.5 px-4 text-center whitespace-nowrap no-print">Aktionen</th>
+                            <th class="py-3.5 px-4">Datum</th>
+                            <th class="py-3.5 px-4">Uhrzeit</th>
+                            <th class="py-3.5 px-4">Familie</th>
+                            <th class="py-3.5 px-4 text-center">Unterschrift</th>
+                            <th class="py-3.5 px-4 text-center no-print">Aktionen</th>
                         </tr>
                     </thead>
                     <tbody id="records-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
@@ -362,12 +190,215 @@
         </section>
     </main>
 
-    <!-- Footer -->
-    <footer class="py-6 text-center text-slate-400 text-xs no-print">
-        <p>Einträge werden kontoabhängig in Firestore gespeichert (mit lokalem Cache).</p>
-    </footer>
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 no-print"></div>
 
-    <!-- Custom Confirm Modal -->
-    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 no-print">
-        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl text-center">
-            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyA6o2KGIhr9m6yn3ltUMX3M0Oz2I1NNCtw",
+            authDomain: "arbeitszeit-login.firebaseapp.com",
+            projectId: "arbeitszeit-login",
+            storageBucket: "arbeitszeit-login.firebasestorage.app",
+            messagingSenderId: "503090683406",
+            appId: "1:503090683406:web:dd5af2e124b089fee5265f"
+        };
+
+        let auth = null, db = null, currentUser = null, isRegisterMode = false, unsubscribeRecords = null, records = [];
+        const canvas = document.getElementById('signature-pad');
+        const ctx = canvas.getContext('2d');
+        const sigPlaceholder = document.getElementById('sig-placeholder');
+        let isDrawing = false, hasSignature = false, lastX = 0, lastY = 0;
+
+        function toggleAuthMode() {
+            isRegisterMode = !isRegisterMode;
+            document.getElementById('auth-title').textContent = isRegisterMode ? 'Konto erstellen' : 'Anmelden';
+            document.getElementById('auth-submit-btn').textContent = isRegisterMode ? 'Registrieren' : 'Anmelden';
+            document.getElementById('toggle-auth-mode').textContent = isRegisterMode
+                ? 'Bereits ein Konto? Jetzt anmelden'
+                : 'Noch kein Konto? Jetzt registrieren';
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = { success: 'bg-emerald-600', error: 'bg-rose-600', info: 'bg-slate-800' };
+            toast.className = `${colors[type] || colors.info} text-white px-4 py-3 rounded-xl shadow-lg text-sm font-semibold toast-enter`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3500);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('toggle-auth-mode').addEventListener('click', toggleAuthMode);
+            document.getElementById('print-btn').addEventListener('click', () => window.print());
+            document.getElementById('csv-btn').addEventListener('click', exportToCSV);
+            document.getElementById('clear-sig-btn').addEventListener('click', clearSignature);
+
+            initDateFields();
+            resizeCanvas();
+            setupSignatureEvents();
+            setupFormEvents();
+            calculateDuration();
+
+            try {
+                firebase.initializeApp(firebaseConfig);
+                auth = firebase.auth();
+                db = firebase.firestore();
+
+                document.getElementById('logout-btn').addEventListener('click', () => auth.signOut());
+
+                document.getElementById('auth-form').addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const email = document.getElementById('auth-email').value.trim();
+                    const password = document.getElementById('auth-password').value;
+                    const btn = document.getElementById('auth-submit-btn');
+                    btn.disabled = true;
+                    try {
+                        if (isRegisterMode) {
+                            await auth.createUserWithEmailAndPassword(email, password);
+                            showToast('Konto erfolgreich erstellt!', 'success');
+                        } else {
+                            await auth.signInWithEmailAndPassword(email, password);
+                            showToast('Erfolgreich angemeldet!', 'success');
+                        }
+                    } catch (err) {
+                        showToast(err.message || 'Fehler bei der Anmeldung', 'error');
+                    } finally {
+                        btn.disabled = false;
+                    }
+                });
+
+                auth.onAuthStateChanged((user) => {
+                    currentUser = user;
+                    if (user) {
+                        document.getElementById('auth-section').classList.add('hidden');
+                        document.getElementById('app-section').classList.remove('hidden');
+                        document.getElementById('logout-btn').classList.remove('hidden');
+                        const badge = document.getElementById('auth-user-badge');
+                        badge.textContent = user.email || 'Angemeldet';
+                        badge.classList.remove('hidden');
+                        requestAnimationFrame(resizeCanvas);
+                        subscribeUserRecords(user.uid);
+                    } else {
+                        if (unsubscribeRecords) unsubscribeRecords();
+                        document.getElementById('auth-section').classList.remove('hidden');
+                        document.getElementById('app-section').classList.add('hidden');
+                        document.getElementById('logout-btn').classList.add('hidden');
+                        document.getElementById('auth-user-badge').classList.add('hidden');
+                    }
+                });
+            } catch (e) {
+                document.getElementById('firebase-warning').classList.remove('hidden');
+                showToast('Firebase Init Fehler: ' + e.message, 'error');
+            }
+        });
+
+        function subscribeUserRecords(uid) {
+            unsubscribeRecords = db.collection('users').doc(uid).collection('entries')
+                .orderBy('date', 'desc')
+                .onSnapshot((snap) => {
+                    records = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    renderRecords();
+                }, () => showToast('Firestore Rules prüfen.', 'error'));
+        }
+
+        function initDateFields() {
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            document.getElementById('work-date').value = `${yyyy}-${mm}-${dd}`;
+            const formatted = today.toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+            document.getElementById('today-display').textContent = formatted;
+            document.getElementById('print-date-label').textContent = `Gedruckt am: ${formatted}`;
+        }
+
+        function resizeCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.scale(dpr, dpr);
+            ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.4;
+        }
+
+        function getPointerPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const p = (e.touches && e.touches.length > 0) ? e.touches[0] : e;
+            return { x: p.clientX - rect.left, y: p.clientY - rect.top };
+        }
+
+        function setupSignatureEvents() {
+            const start = (e) => { e.preventDefault(); isDrawing = true; const pos = getPointerPos(e); lastX = pos.x; lastY = pos.y; hasSignature = true; sigPlaceholder.classList.add('hidden'); };
+            const move = (e) => { if (!isDrawing) return; e.preventDefault(); const pos = getPointerPos(e); ctx.beginPath(); ctx.moveTo(lastX, lastY); ctx.lineTo(pos.x, pos.y); ctx.stroke(); lastX = pos.x; lastY = pos.y; };
+            const stop = () => { isDrawing = false; };
+            canvas.addEventListener('mousedown', start); canvas.addEventListener('mousemove', move); window.addEventListener('mouseup', stop);
+            canvas.addEventListener('touchstart', start, { passive: false }); canvas.addEventListener('touchmove', move, { passive: false }); window.addEventListener('touchend', stop);
+        }
+
+        function clearSignature() {
+            ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.restore();
+            hasSignature = false; sigPlaceholder.classList.remove('hidden');
+        }
+
+        function formatHoursDE(v) { return Number(v || 0).toFixed(2).replace('.', ','); }
+        function formatDateDE(iso) { if (!iso || !iso.includes('-')) return iso; const [y, m, d] = iso.split('-'); return `${d}.${m}.${y}`; }
+
+        function calculateDuration() {
+            const s = document.getElementById('start-time').value, e = document.getElementById('end-time').value;
+            if (!s || !e) return 0;
+            const [sh, sm] = s.split(':').map(Number), [eh, em] = e.split(':').map(Number);
+            const diff = (eh * 60 + em) - (sh * 60 + sm);
+            document.getElementById('time-warning').classList.toggle('hidden', diff > 0);
+            const hrs = diff > 0 ? diff / 60 : 0;
+            document.getElementById('live-hours-display').textContent = `${formatHoursDE(hrs)} Std.`;
+            return hrs;
+        }
+
+        function setupFormEvents() {
+            document.getElementById('start-time').addEventListener('input', calculateDuration);
+            document.getElementById('end-time').addEventListener('input', calculateDuration);
+            document.getElementById('work-log-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!currentUser || !db) return;
+                const workDate = document.getElementById('work-date').value;
+                const startTime = document.getElementById('start-time').value;
+                const endTime = document.getElementById('end-time').value;
+                const family = document.getElementById('family-name').value.trim();
+                const hours = calculateDuration();
+                if (!workDate || hours <= 0 || !family || !hasSignature) { showToast('Bitte alle Felder & Unterschrift ausfüllen.', 'error'); return; }
+                const sig = canvas.toDataURL('image/png');
+                await db.collection('users').doc(currentUser.uid).collection('entries').add({ date: workDate, startTime, endTime, hours: Number(hours.toFixed(2)), family, signature: sig, createdAt: new Date().toISOString() });
+                document.getElementById('family-name').value = ''; clearSignature(); showToast('Gespeichert!', 'success');
+            });
+        }
+
+        function renderRecords() {
+            const tbody = document.getElementById('records-tbody');
+            document.getElementById('stat-total-records').textContent = records.length;
+            document.getElementById('stat-total-hours').textContent = formatHoursDE(records.reduce((a, b) => a + (Number(b.hours) || 0), 0));
+            document.getElementById('empty-state').classList.toggle('hidden', records.length > 0);
+            document.getElementById('table-wrapper').classList.toggle('hidden', records.length === 0);
+            tbody.innerHTML = records.map(r => `<tr><td class="py-3 px-4">${formatDateDE(r.date)}</td><td class="py-3 px-4">${r.startTime}–${r.endTime}</td><td class="py-3 px-4 font-semibold">${r.family}</td><td class="py-3 px-4 text-center"><img src="${r.signature}" class="h-10 mx-auto"></td><td class="py-3 px-4 text-center no-print"><button onclick="deleteEntry('${r.id}')" class="text-rose-600">Löschen</button></td></tr>`).join('');
+        }
+
+        async function deleteEntry(id) {
+            if (!currentUser || !db) return;
+            await db.collection('users').doc(currentUser.uid).collection('entries').doc(id).delete();
+            showToast('Gelöscht.', 'success');
+        }
+
+        function exportToCSV() {
+            if (!records.length) return showToast('Keine Einträge.', 'error');
+            const rows = records.map(r => `"${formatDateDE(r.date)}";"${r.startTime}";"${r.endTime}";"${formatHoursDE(r.hours)}";"${r.family}"`);
+            const blob = new Blob(['\uFEFFDatum;Von;Bis;Std;Familie\r\n' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Arbeitszeit.csv'; a.click();
+        }
+    </script>
+</body>
+</html>
