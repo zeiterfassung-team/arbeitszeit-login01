@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arbeitszeiterfassung & Digitale Unterschrift</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        inter: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            800: '#3730a3',
+                            900: '#1e1b4b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+
+        #signature-pad {
+            touch-action: none;
+            cursor: crosshair;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(20px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        .toast-enter {
+            animation: slideIn 0.25s ease-out forwards;
+        }
+
+        @media print {
+            body {
+                background-color: #ffffff !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .print-container {
+                max-width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .print-card {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+            }
+            table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+            }
+            th, td {
+                border: 1px solid #cbd5e1 !important;
+                padding: 8px 10px !important;
+                font-size: 12px !important;
+                color: #0f172a !important;
+            }
+            th {
+                background-color: #f1f5f9 !important;
+            }
+            .sig-img {
+                max-height: 44px !important;
+                max-width: 130px !important;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-brand-900 text-white shadow-md no-print">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-white/10 p-3 rounded-xl">
+                    <i class="fa-solid fa-clock text-2xl text-indigo-200"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Arbeitszeiterfassung</h1>
+                    <p class="text-indigo-200 text-xs sm:text-sm">Datum, Uhrzeit, Familie & digitale Unterschrift</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto justify-center">
+                <span id="auth-user-badge" class="hidden text-xs bg-white/10 text-indigo-100 px-3 py-2 rounded-xl font-medium"></span>
+                <button onclick="exportToCSV()" class="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition shadow-sm cursor-pointer">
+                    <i class="fa-solid fa-file-csv"></i>
+                    <span>CSV Export</span>
+                </button>
+                <button onclick="window.print()" class="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-white/15 hover:bg-white/25 text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition shadow-sm cursor-pointer">
+                    <i class="fa-solid fa-print"></i>
+                    <span>Drucken</span>
+                </button>
+                <button id="logout-btn" onclick="handleLogout()" class="hidden flex-1 sm:flex-none flex items-center justify-center gap-2 bg-rose-600/90 hover:bg-rose-700 text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition shadow-sm cursor-pointer">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span>Logout</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Print Header -->
+    <div class="hidden print-only text-center mb-6 pt-2 pb-3 border-b-2 border-slate-800">
+        <h1 class="text-2xl font-bold text-slate-900">Arbeitszeiterfassung – Übersicht</h1>
+        <p class="text-sm text-slate-600 mt-1" id="print-date-label"></p>
+        <p class="text-xs text-slate-500 mt-0.5" id="print-user-label"></p>
+    </div>
+
+    <!-- Auth Section (Login / Register) -->
+    <section id="auth-section" class="flex-grow flex items-center justify-center px-4 py-10">
+        <div class="bg-white rounded-2xl shadow-md border border-slate-200/80 max-w-md w-full p-6 sm:p-8">
+            <div class="text-center mb-6">
+                <div class="w-14 h-14 rounded-2xl bg-indigo-50 text-brand-700 flex items-center justify-center mx-auto mb-3 text-2xl">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <h2 id="auth-title" class="text-xl font-bold text-slate-900">Anmelden</h2>
+                <p class="text-sm text-slate-500 mt-1">Ihre Stunden bleiben geräteübergreifend gespeichert.</p>
+            </div>
+
+            <div id="firebase-warning" class="hidden mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs leading-relaxed">
+                <strong>Hinweis:</strong> Firebase ist noch nicht konfiguriert. Trage deinen <code>firebaseConfig</code> in <code>index.html</code> ein, um Cloud-Login zu aktivieren.
+            </div>
+
+            <form id="auth-form" class="space-y-4">
+                <div>
+                    <label for="auth-email" class="block text-sm font-semibold text-slate-700 mb-1">E-Mail-Adresse</label>
+                    <input type="email" id="auth-email" required placeholder="name@beispiel.de"
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none bg-slate-50/50 focus:bg-white">
+                </div>
+                <div>
+                    <label for="auth-password" class="block text-sm font-semibold text-slate-700 mb-1">Passwort</label>
+                    <input type="password" id="auth-password" required minlength="6" placeholder="Mindestens 6 Zeichen"
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none bg-slate-50/50 focus:bg-white">
+                </div>
+                <button type="submit" id="auth-submit-btn"
+                    class="w-full bg-brand-700 hover:bg-brand-800 text-white py-3 rounded-xl font-bold text-sm shadow-sm transition cursor-pointer">
+                    Anmelden
+                </button>
+            </form>
+
+            <div class="mt-5 text-center">
+                <button type="button" id="toggle-auth-mode" onclick="toggleAuthMode()"
+                    class="text-sm font-semibold text-brand-700 hover:text-brand-900 cursor-pointer">
+                    Noch kein Konto? Jetzt registrieren
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main App Content (Hidden until logged in) -->
+    <main id="app-section" class="hidden flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 print-container">
+
+        <!-- Summary Cards -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-8">
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex items-center gap-4 print-card">
+                <div class="w-12 h-12 rounded-xl bg-indigo-50 text-brand-600 flex items-center justify-center text-xl shrink-0">
+                    <i class="fa-solid fa-list-check"></i>
+                </div>
+                <div>
+                    <p class="text-sm text-slate-500 font-medium">Einträge gesamt</p>
+                    <p class="text-2xl font-bold text-slate-900" id="stat-total-records">0</p>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex items-center gap-4 print-card">
+                <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl shrink-0">
+                    <i class="fa-solid fa-hourglass-half"></i>
+                </div>
+                <div>
+                    <p class="text-sm text-slate-500 font-medium">Stunden gesamt</p>
+                    <p class="text-2xl font-bold text-slate-900"><span id="stat-total-hours">0,00</span> <span class="text-sm font-normal text-slate-500">Std.</span></p>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex items-center gap-4 sm:col-span-2 lg:col-span-1 no-print">
+                <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl shrink-0">
+                    <i class="fa-solid fa-calendar-day"></i>
+                </div>
+                <div>
+                    <p class="text-sm text-slate-500 font-medium">Heutiges Datum</p>
+                    <p class="text-base sm:text-lg font-bold text-slate-900" id="today-display"></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Form Section -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden mb-8 no-print">
+            <div class="bg-slate-50 px-6 py-4 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-pen-to-square text-brand-600"></i>
+                    Neuen Eintrag erfassen
+                </h2>
+                <span class="text-xs font-semibold bg-indigo-100 text-brand-800 px-3 py-1 rounded-full">
+                    Cloud-Sync aktiv
+                </span>
+            </div>
+
+            <form id="work-log-form" class="p-6 space-y-6" novalidate>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+                    <div>
+                        <label for="work-date" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                            Datum <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="date" id="work-date" required
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition bg-slate-50/50 focus:bg-white">
+                    </div>
+
+                    <div>
+                        <label for="start-time" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                            Uhrzeit – Von <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="time" id="start-time" value="08:00" required
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition bg-slate-50/50 focus:bg-white">
+                    </div>
+
+                    <div>
+                        <label for="end-time" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                            Uhrzeit – Bis <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="time" id="end-time" value="12:30" required
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition bg-slate-50/50 focus:bg-white">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">
+                            Berechnete Dauer
+                        </label>
+                        <div class="w-full px-4 py-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-brand-900 font-bold flex items-center justify-between">
+                            <span id="live-hours-display" class="text-base">4,50 Std.</span>
+                            <i class="fa-solid fa-calculator text-indigo-400"></i>
+                        </div>
+                        <p id="time-warning" class="text-xs text-rose-600 mt-1 hidden font-medium">Endzeit muss nach der Startzeit liegen.</p>
+                    </div>
+
+                    <div class="md:col-span-2 lg:col-span-4">
+                        <label for="family-name" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                            Familie <span class="text-rose-500">*</span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                                <i class="fa-solid fa-house-user"></i>
+                            </span>
+                            <input type="text" id="family-name" required placeholder="Name der Familie / Einsatzstelle (z. B. Familie Müller)"
+                                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition bg-slate-50/50 focus:bg-white">
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <label class="block text-sm font-semibold text-slate-700">
+                            Unterschrift <span class="text-rose-500">*</span>
+                            <span class="text-xs font-normal text-slate-500 ml-1">(mit Maus oder Finger im Feld unterschreiben)</span>
+                        </label>
+                        <button type="button" onclick="clearSignature()" class="text-xs font-semibold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-eraser"></i>
+                            Löschen
+                        </button>
+                    </div>
+                    <div class="relative border-2 border-dashed border-slate-300 rounded-xl bg-white overflow-hidden hover:border-brand-400 transition">
+                        <canvas id="signature-pad" class="w-full h-44 block"></canvas>
+                        <div id="sig-placeholder" class="pointer-events-none absolute inset-0 flex items-center justify-center text-slate-300 text-sm select-none">
+                            <span>Hier unterschreiben …</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-1 flex justify-end">
+                    <button type="submit" id="save-record-btn" class="w-full sm:w-auto flex items-center justify-center gap-2 bg-brand-700 hover:bg-brand-800 text-white px-8 py-3 rounded-xl font-bold text-base shadow-md hover:shadow-lg transition cursor-pointer">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        Eintrag speichern
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Table Section -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden print-card">
+            <div class="bg-slate-50 px-6 py-4 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+                <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-table-list text-brand-600"></i>
+                    Gespeicherte Einträge
+                </h2>
+                <button id="clear-all-btn" onclick="openClearAllModal()" class="no-print hidden text-xs font-semibold text-slate-500 hover:text-rose-600 px-3 py-1.5 rounded-lg hover:bg-rose-50 transition cursor-pointer">
+                    <i class="fa-solid fa-trash-can mr-1"></i>
+                    Alle löschen
+                </button>
+            </div>
+
+            <div id="empty-state" class="py-16 px-4 text-center">
+                <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
+                    <i class="fa-regular fa-folder-open"></i>
+                </div>
+                <h3 class="text-slate-700 font-bold text-lg mb-1">Noch keine Einträge vorhanden</h3>
+                <p class="text-slate-500 text-sm">Füllen Sie das Formular aus und unterschreiben Sie, um den ersten Eintrag zu speichern.</p>
+            </div>
+
+            <div id="table-wrapper" class="overflow-x-auto hidden">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-100/80 text-slate-600 text-xs sm:text-sm font-bold border-b border-slate-200">
+                            <th class="py-3.5 px-4 whitespace-nowrap">Datum</th>
+                            <th class="py-3.5 px-4 whitespace-nowrap">Uhrzeit</th>
+                            <th class="py-3.5 px-4 min-w-[160px]">Familie</th>
+                            <th class="py-3.5 px-4 text-center whitespace-nowrap">Unterschrift</th>
+                            <th class="py-3.5 px-4 text-center whitespace-nowrap no-print">Aktionen</th>
+                        </tr>
+                    </thead>
+                    <tbody id="records-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="py-6 text-center text-slate-400 text-xs no-print">
+        <p>Einträge werden kontoabhängig in Firestore gespeichert (mit lokalem Cache).</p>
+    </footer>
+
+    <!-- Custom Confirm Modal -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl text-center">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4 text-xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 id="modal-title" class="text-lg font-bold text-slate-900 mb-2">Löschen bestätigen</h3>
+            <p id="modal-message" class="text-sm text-slate-600 mb-6">Möchten Sie diesen Eintrag wirklich löschen?</p>
+            <div class="flex items-center gap-3">
+                <button onclick="closeConfirmModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-xl font-semibold text-sm transition cursor-pointer">
+                    Abbrechen
+                </button>
+                <button id="modal-confirm-btn" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white py-2.5 rounded-xl font-semibold text-sm transition cursor-pointer">
+                    Ja, löschen
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 no-print"></div>
+
+    <!-- Firebase SDK (Compat for single-file GitHub Pages simplicity) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+    <script>
+        // ==========================================
+        // 1. Firebase Konfiguration (HIER EINFÜGEN)
+        // ==========================================
+        const firebaseConfig = {
+            apiKey: "PASTE_YOUR_FIREBASE_CONFIG_HERE",
+            authDomain: "PASTE_YOUR_FIREBASE_CONFIG_HERE",
+            projectId: "PASTE_YOUR_FIREBASE_CONFIG_HERE",
+            storageBucket: "PASTE_YOUR_FIREBASE_CONFIG_HERE",
+            messagingSenderId: "PASTE_YOUR_FIREBASE_CONFIG_HERE",
+            appId: "PASTE_YOUR_FIREBASE_CONFIG_HERE"
+        };
+
+        const isFirebaseConfigured = Boolean(
+            firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("PASTE_")
+        );
+
+        let auth = null;
+        let db = null;
+        let currentUser = null;
+        let isRegisterMode = false;
+        let unsubscribeRecords = null;
+
+        let records = [];
+        let pendingDeleteAction = null;
+
+        // Canvas
+        const canvas = document.getElementById('signature-pad');
+        const ctx = canvas.getContext('2d');
+        const sigPlaceholder = document.getElementById('sig-placeholder');
+        let isDrawing = false;
+        let hasSignature = false;
+        let lastX = 0;
+        let lastY = 0;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initDateFields();
+            resizeCanvas();
+            setupSignatureEvents();
+            setupFormEvents();
+            setupAuthEvents();
+            calculateDuration();
+
+            if (!isFirebaseConfigured) {
+                document.getElementById('firebase-warning').classList.remove('hidden');
+                return;
+            }
+
+            firebase.initializeApp(firebaseConfig);
+            auth = firebase.auth();
+            db = firebase.firestore();
+
+            auth.onAuthStateChanged((user) => {
+                currentUser = user;
+                if (user) {
+                    showAppForUser(user);
+                    subscribeUserRecords(user.uid);
+                } else {
+                    if (unsubscribeRecords) {
+                        unsubscribeRecords();
+                        unsubscribeRecords = null;
+                    }
+                    records = [];
+                    renderRecords();
+                    showAuthScreen();
+                }
+            });
+        });
+
+        window.addEventListener('resize', () => {
+            if (!hasSignature) return resizeCanvas();
+            const snapshot = canvas.toDataURL();
+            resizeCanvas();
+            const img = new Image();
+            img.onload = () => {
+                const rect = canvas.getBoundingClientRect();
+                ctx.drawImage(img, 0, 0, rect.width, rect.height);
+            };
+            img.src = snapshot;
+        });
+
+        function showAuthScreen() {
+            document.getElementById('auth-section').classList.remove('hidden');
+            document.getElementById('app-section').classList.add('hidden');
+            document.getElementById('logout-btn').classList.add('hidden');
+            document.getElementById('auth-user-badge').classList.add('hidden');
+        }
+
+        function showAppForUser(user) {
+            document.getElementById('auth-section').classList.add('hidden');
+            document.getElementById('app-section').classList.remove('hidden');
+            document.getElementById('logout-btn').classList.remove('hidden');
+
+            const badge = document.getElementById('auth-user-badge');
+            badge.textContent = user.email || 'Angemeldet';
+            badge.classList.remove('hidden');
+
+            document.getElementById('print-user-label').textContent = `Benutzer: ${user.email || ''}`;
+            requestAnimationFrame(resizeCanvas);
+        }
+
+        // ==========================================
+        // 2. Auth (E-Mail & Passwort)
+        // ==========================================
+        function toggleAuthMode() {
+            isRegisterMode = !isRegisterMode;
+            document.getElementById('auth-title').textContent = isRegisterMode ? 'Konto erstellen' : 'Anmelden';
+            document.getElementById('auth-submit-btn').textContent = isRegisterMode ? 'Registrieren' : 'Anmelden';
+            document.getElementById('toggle-auth-mode').textContent = isRegisterMode
+                ? 'Bereits ein Konto? Jetzt anmelden'
+                : 'Noch kein Konto? Jetzt registrieren';
+        }
+
+        function setupAuthEvents() {
+            document.getElementById('auth-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!isFirebaseConfigured || !auth) {
+                    showToast('Bitte zuerst firebaseConfig eintragen.', 'error');
+                    return;
+                }
+
+                const email = document.getElementById('auth-email').value.trim();
+                const password = document.getElementById('auth-password').value;
+                const btn = document.getElementById('auth-submit-btn');
+                btn.disabled = true;
+
+                try {
+                    if (isRegisterMode) {
+                        await auth.createUserWithEmailAndPassword(email, password);
+                        showToast('Konto erfolgreich erstellt!', 'success');
+                    } else {
+                        await auth.signInWithEmailAndPassword(email, password);
+                        showToast('Erfolgreich angemeldet!', 'success');
+                    }
+                } catch (err) {
+                    showToast(err.message || 'Anmeldung fehlgeschlagen.', 'error');
+                } finally {
+                    btn.disabled = false;
+                }
+            });
+        }
+
+        async function handleLogout() {
+            if (!auth) return;
+            await auth.signOut();
+            showToast('Abgemeldet.', 'info');
+        }
+
+        // ==========================================
+        // 3. Firestore Realtime Sync + Cache
+        // ==========================================
+        function getCacheKey(uid) {
+            return `arbeitszeit_cache_${uid}`;
+        }
+
+        function subscribeUserRecords(uid) {
+            const cached = localStorage.getItem(getCacheKey(uid));
+            if (cached) {
+                try {
+                    records = JSON.parse(cached);
+                    renderRecords();
+                } catch (_) {}
+            }
+
+            unsubscribeRecords = db.collection('users').doc(uid).collection('entries')
+                .orderBy('date', 'desc')
+                .onSnapshot((snapshot) => {
+                    records = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    localStorage.setItem(getCacheKey(uid), JSON.stringify(records));
+                    renderRecords();
+                }, (err) => {
+                    console.error(err);
+                    showToast('Cloud-Sync Fehler. Prüfe Firestore Rules.', 'error');
+                });
+        }
+
+        // ==========================================
+        // 4. Datum & Canvas
+        // ==========================================
+        function initDateFields() {
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            document.getElementById('work-date').value = `${yyyy}-${mm}-${dd}`;
+
+            const formatted = today.toLocaleDateString('de-DE', {
+                weekday: 'long', day: '2-digit', month: 'long', year: 'numeric'
+            });
+            document.getElementById('today-display').textContent = formatted;
+            document.getElementById('print-date-label').textContent = `Gedruckt am: ${formatted}`;
+        }
+
+        function resizeCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.scale(dpr, dpr);
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2.4;
+        }
+
+        function getPointerPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const point = (e.touches && e.touches.length > 0) ? e.touches[0] : e;
+            return { x: point.clientX - rect.left, y: point.clientY - rect.top };
+        }
+
+        function startDrawing(e) {
+            e.preventDefault();
+            isDrawing = true;
+            const pos = getPointerPos(e);
+            lastX = pos.x;
+            lastY = pos.y;
+            ctx.beginPath();
+            ctx.arc(lastX, lastY, ctx.lineWidth / 2, 0, Math.PI * 2);
+            ctx.fillStyle = ctx.strokeStyle;
+            ctx.fill();
+            if (!hasSignature) {
+                hasSignature = true;
+                sigPlaceholder.classList.add('hidden');
+            }
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            e.preventDefault();
+            const pos = getPointerPos(e);
+            ctx.beginPath();
+            ctx.moveTo(lastX, lastY);
+            ctx.lineTo(pos.x, pos.y);
+            ctx.stroke();
+            lastX = pos.x;
+            lastY = pos.y;
+        }
+
+        function stopDrawing() { isDrawing = false; }
+
+        function setupSignatureEvents() {
+            canvas.addEventListener('mousedown', startDrawing);
+            canvas.addEventListener('mousemove', draw);
+            window.addEventListener('mouseup', stopDrawing);
+            canvas.addEventListener('touchstart', startDrawing, { passive: false });
+            canvas.addEventListener('touchmove', draw, { passive: false });
+            window.addEventListener('touchend', stopDrawing);
+        }
+
+        function clearSignature() {
+            ctx.save();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.restore();
+            hasSignature = false;
+            sigPlaceholder.classList.remove('hidden');
+        }
+
+        // ==========================================
+        // 5. Berechnung & Speichern
+        // ==========================================
+        function formatHoursDE(val) { return Number(val || 0).toFixed(2).replace('.', ','); }
+
+        function formatDateDE(isoDate) {
+            if (!isoDate || !isoDate.includes('-')) return isoDate;
+            const [y, m, d] = isoDate.split('-');
+            return `${d}.${m}.${y}`;
+        }
+
+        function calculateDuration() {
+            const startVal = document.getElementById('start-time').value;
+            const endVal = document.getElementById('end-time').value;
+            const display = document.getElementById('live-hours-display');
+            const warning = document.getElementById('time-warning');
+
+            if (!startVal || !endVal) {
+                display.textContent = '0,00 Std.';
+                warning.classList.add('hidden');
+                return 0;
+            }
+
+            const [sh, sm] = startVal.split(':').map(Number);
+            const [eh, em] = endVal.split(':').map(Number);
+            const diffMins = (eh * 60 + em) - (sh * 60 + sm);
+
+            if (diffMins <= 0) {
+                display.textContent = '0,00 Std.';
+                display.classList.add('text-rose-600');
+                warning.classList.remove('hidden');
+                return -1;
+            }
+
+            const hours = diffMins / 60;
+            display.textContent = `${formatHoursDE(hours)} Std.`;
+            display.classList.remove('text-rose-600');
+            warning.classList.add('hidden');
+            return hours;
+        }
+
+        function setupFormEvents() {
+            document.getElementById('start-time').addEventListener('input', calculateDuration);
+            document.getElementById('end-time').addEventListener('input', calculateDuration);
+            document.getElementById('work-log-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                saveRecord();
+            });
+        }
+
+        async function saveRecord() {
+            if (!currentUser || !db) {
+                showToast('Bitte zuerst anmelden.', 'error');
+                return;
+            }
+
+            const workDate = document.getElementById('work-date').value;
+            const startTime = document.getElementById('start-time').value;
+            const endTime = document.getElementById('end-time').value;
+            const family = document.getElementById('family-name').value.trim();
+
+            if (!workDate || !startTime || !endTime) {
+                showToast('Bitte Datum und Uhrzeiten ausfüllen.', 'error');
+                return;
+            }
+            const hours = calculateDuration();
+            if (hours <= 0) {
+                showToast('Die Endzeit muss nach der Startzeit liegen.', 'error');
+                return;
+            }
+            if (!family) {
+                showToast('Bitte den Namen der Familie eingeben.', 'error');
+                return;
+            }
+            if (!hasSignature) {
+                showToast('Bitte im Unterschriftsfeld unterschreiben.', 'error');
+                return;
+            }
+
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = canvas.width;
+            tempCanvas.height = canvas.height;
+            const tempCtx = tempCanvas.getContext('2d');
+            tempCtx.fillStyle = '#ffffff';
+            tempCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+            tempCtx.drawImage(canvas, 0, 0);
+            const signatureData = tempCanvas.toDataURL('image/png');
+
+            const entry = {
+                date: workDate,
+                startTime,
+                endTime,
+                hours: Number(hours.toFixed(2)),
+                family,
+                signature: signatureData,
+                createdAt: new Date().toISOString()
+            };
+
+            const btn = document.getElementById('save-record-btn');
+            btn.disabled = true;
+
+            try {
+                await db.collection('users').doc(currentUser.uid).collection('entries').add(entry);
+                document.getElementById('family-name').value = '';
+                clearSignature();
+                showToast('Eintrag in der Cloud gespeichert!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Fehler beim Speichern in Firestore.', 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        // ==========================================
+        // 6. Tabelle & Löschen
+        // ==========================================
+        function renderRecords() {
+            const tbody = document.getElementById('records-tbody');
+            const emptyState = document.getElementById('empty-state');
+            const tableWrapper = document.getElementById('table-wrapper');
+            const clearAllBtn = document.getElementById('clear-all-btn');
+
+            const sorted = [...records].sort((a, b) => {
+                if (b.date !== a.date) return b.date.localeCompare(a.date);
+                return (b.createdAt || '').localeCompare(a.createdAt || '');
+            });
+
+            document.getElementById('stat-total-records').textContent = sorted.length;
+            const totalHours = sorted.reduce((sum, r) => sum + (Number(r.hours) || 0), 0);
+            document.getElementById('stat-total-hours').textContent = formatHoursDE(totalHours);
+
+            if (sorted.length === 0) {
+                emptyState.classList.remove('hidden');
+                tableWrapper.classList.add('hidden');
+                clearAllBtn.classList.add('hidden');
+                tbody.innerHTML = '';
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            tableWrapper.classList.remove('hidden');
+            clearAllBtn.classList.remove('hidden');
+
+            tbody.innerHTML = sorted.map(rec => `
+                <tr class="hover:bg-slate-50/80 transition">
+                    <td class="py-3.5 px-4 whitespace-nowrap font-semibold text-slate-800">${escapeHtml(formatDateDE(rec.date))}</td>
+                    <td class="py-3.5 px-4 whitespace-nowrap">
+                        <div class="text-slate-700 font-medium">${escapeHtml(rec.startTime)} – ${escapeHtml(rec.endTime)} Uhr</div>
+                        <span class="inline-block mt-1 bg-indigo-50 text-brand-800 text-xs font-bold px-2 py-0.5 rounded-md">${formatHoursDE(rec.hours)} Std.</span>
+                    </td>
+                    <td class="py-3.5 px-4 font-semibold text-slate-900">${escapeHtml(rec.family)}</td>
+                    <td class="py-2 px-4 text-center">
+                        <img src="${rec.signature}" alt="Unterschrift" class="sig-img h-11 w-auto mx-auto rounded border border-slate-200 bg-white p-0.5 object-contain">
+                    </td>
+                    <td class="py-3.5 px-4 text-center no-print">
+                        <button onclick="openDeleteModal('${rec.id}')" title="Eintrag löschen" class="text-slate-400 hover:text-rose-600 hover:bg-rose-50 p-2 rounded-lg transition cursor-pointer">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function openDeleteModal(id) {
+            document.getElementById('modal-title').textContent = 'Eintrag löschen';
+            document.getElementById('modal-message').textContent = 'Möchten Sie diesen Eintrag wirklich löschen?';
+            pendingDeleteAction = async () => {
+                if (!currentUser || !db) return;
+                await db.collection('users').doc(currentUser.uid).collection('entries').doc(id).delete();
+                showToast('Eintrag gelöscht.', 'success');
+            };
+            showModal();
+        }
+
+        function openClearAllModal() {
+            document.getElementById('modal-title').textContent = 'Alle Einträge löschen';
+            document.getElementById('modal-message').textContent = 'Möchten Sie wirklich alle Einträge Ihres Kontos unwiderruflich löschen?';
+            pendingDeleteAction = async () => {
+                if (!currentUser || !db) return;
+                const snap = await db.collection('users').doc(currentUser.uid).collection('entries').get();
+                const batch = db.batch();
+                snap.docs.forEach(doc => batch.delete(doc.ref));
+                await batch.commit();
+                showToast('Alle Einträge wurden gelöscht.', 'success');
+            };
+            showModal();
+        }
+
+        function showModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingDeleteAction = null;
+        }
+
+        document.getElementById('modal-confirm-btn').addEventListener('click', async () => {
+            if (typeof pendingDeleteAction === 'function') {
+                try {
+                    await pendingDeleteAction();
+                } catch (err) {
+                    showToast('Löschen fehlgeschlagen.', 'error');
+                }
+            }
+            closeConfirmModal();
+        });
+
+        // ==========================================
+        // 7. CSV & Toast
+        // ==========================================
+        function exportToCSV() {
+            if (records.length === 0) {
+                showToast('Keine Einträge zum Exportieren vorhanden.', 'error');
+                return;
+            }
+            const headers = ['Datum', 'Startzeit', 'Endzeit', 'Dauer (Std.)', 'Familie'];
+            const escapeCSV = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+            const rows = records.map(r => [
+                escapeCSV(formatDateDE(r.date)),
+                escapeCSV(r.startTime),
+                escapeCSV(r.endTime),
+                escapeCSV(formatHoursDE(r.hours)),
+                escapeCSV(r.family)
+            ].join(';'));
+
+            const csvContent = '\uFEFF' + [headers.map(escapeCSV).join(';'), ...rows].join('\r\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const todayStr = new Date().toISOString().slice(0, 10);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `Arbeitszeiterfassung_${todayStr}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast('CSV-Datei erfolgreich exportiert!', 'success');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const styles = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-exclamation',
+                info: 'fa-circle-info'
+            };
+            toast.className = `${styles[type] || styles.info} px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-semibold toast-enter max-w-xs`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+    </script>
+</body>
+</html>
